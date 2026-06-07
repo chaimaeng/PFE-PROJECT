@@ -1,0 +1,124 @@
+PFE KPI Dashboard — Current State Summary (June 2026)
+
+Overview
+- Single-page React (Vite) dashboard backed by a Node/Express API.
+- Data is pulled from a local master_dataset.xlsx (preferred) or from Google Drive.
+- Live refresh uses Socket.io; manual refresh button invalidates React Query cache.
+- Scrap KPI feature was removed (frontend + backend + ETL). Scrap still exists as a KPI key in the main dashboard but has no data pipeline.
+
+How to Run
+- One command: .\start-local.ps1 (installs deps, runs ETL, starts backend + frontend)
+- Backend only: cd backend && npm run dev (port 4000)
+- Frontend only: cd frontend && npm run dev (port 5173)
+- ETL only: python etl_master_dataset.py (creates/updates master_dataset.xlsx)
+
+Frontend (React)
+Entry / routing
+- frontend/src/main.jsx: BrowserRouter with only "/" → App. No scrap routes.
+
+Core screens & UI
+- Sidebar: Business Unit toggle (BU1/BU2/Total), KPI list, Department group selector (Casting 1/2, Machining), Work Center selector.
+- Header: KPI title + BU badge, Refresh, View toggle (daily/weekly/monthly), Add Target (only for Earned Hours), Fullscreen toggle.
+- KPI cards grid (one card per visible department).
+- KPI charts grid (hidden when KPI is Scrap or Absenteeism).
+- BT drilldown: when KPI = BT and Work Center = All, shows BT Frequency histogram. Clicking a bar shows sub-dept breakdown; selecting sub-dept shows employees and counts.
+- Action Plan table: editable CRUD table per BU + dept (or “All Departments” rollup). Requires login.
+
+KPI catalog (frontend/src/utils/formatters.js)
+- laborHours (Earned Hours) — h
+- bt (Break Time / downtime) — h
+- delivery — % (stored on 0–1000 scale internally; displayed as %)
+- scrap — % (present in UI but no data pipeline)
+- absenteeism — h (present in UI but no data pipeline)
+
+KPI display rules
+- Charts + drilldown are disabled for KPI = scrap or absenteeism.
+- Delivery view: Monthly view disabled. Also if Delivery is selected and Work Center “Shell” is active, Action Plan dept is forced to “Wax”.
+- BU1 hides Ceramic in work center lists.
+- Work Center subcharts:
+  - Wax → Gate / INJECT / Rework
+  - Shell → AUTOCL / BACKUP / MOLDPR / PRIME1 / PRIMES
+  - Foundry → AM / BURN / COC / VAC
+  - Post Foundry → AF / BLEND / DEBURC / FI / FI-M / FPI / FV-CST / FVI / GRITAL / HT1 / HT2 / HT3 / STR / WELD / XRAY
+  - Cut-Off → KNOCK / KOLENE / GRITSI / GG / CUTOFF
+  - Machining → AF-M / DEBURR / EDM1 / EDM2 / FV-MAC / GRIND / GRIT-M / GUNDRI / MILL / TURN (BU2 has a reduced list)
+
+Targets & Login
+- Earned Hours targets (weekly + monthly) stored in localStorage (laborTargets_v4).
+- Add Target opens a modal; requires login.
+- Login credentials: username "Pursuit", password "Production".
+
+Frontend data flow
+- API base URL computed in frontend/src/utils/api.js:
+  - Uses VITE_API_BASE_URL if set; otherwise http(s)://<host>:VITE_BACKEND_PORT (default 4000).
+- React Query hooks in frontend/src/hooks/useKpiData.js:
+  - /api/kpi, /api/kpi/:bu, /api/kpi/:bu/:dept, /api/kpi/meta
+  - Socket.io “data:refresh” invalidates cache.
+- Action Plan hooks: /api/action-plans/:bu/:dept
+
+Backend (Node/Express)
+Server
+- backend/src/server.js
+- Routes:
+  - /api/kpi (all data)
+  - /api/kpi/:bu (single BU)
+  - /api/kpi/:bu/:dept (single dept)
+  - /api/kpi/meta (BU/dept list + lastUpdated)
+  - /api/action-plans/:bu/:dept (CRUD)
+  - /api/health (status)
+- Socket.io broadcasts “data:refresh” when data updates.
+
+Data loading & parsing
+- backend/src/driveService.js
+  - Prefers local master_dataset.xlsx (configurable via MASTER_DATASET_FILE or dataset.config.json).
+  - If no local file, uses Google Drive if configured (GOOGLE_SERVICE_ACCOUNT_KEY + DRIVE_FOLDER_ID).
+  - Falls back to demo data (scrap/absenteeism = 0).
+- backend/src/xlsxParser.js
+  - Reads sheets: Master_Data (Earned Hours + BT), Delivery (delivery % daily/weekly).
+  - Builds per-BU, per-dept, per-date rows with:
+    - laborHours, bt, deliveryDaily, deliveryWeekly, btDescriptions, btRecords
+  - Mirrors delivery and Master_Data into sub-depts (Wax/Shell/Foundry/Post Foundry/Cut-Off/Machining).
+  - No parsing for scrap or absenteeism fields.
+- backend/src/dataCache.js
+  - In-memory store for parsed KPI data and lastUpdated timestamp.
+
+Action Plans storage
+- backend/src/routes/actionPlan.js
+  - Persists to JSON file: ACTION_PLANS_FILE (default ./action-plans.json).
+  - “All Departments” view aggregates across allowed depts.
+
+ETL Pipeline (Python)
+- etl_master_dataset.py produces master_dataset.xlsx in repo root.
+- Inputs:
+  - Earned-Hours -Efficiency-BT.xlsx
+  - Act VS Plan Daily*.xlsx
+  - Absenteeism Rate*.xlsx
+- Output sheets:
+  - Master_Data (Earned Hours / BT)
+  - Delivery (daily/weekly)
+  - Absenteeism KPI (Absents Employees + Absenteeism Rate)
+- dataset.config.json controls folder candidates and default filenames.
+- processed_files.json + processed_archive track and archive processed inputs.
+
+Current Gaps (for brainstorming scrap + absenteeism)
+- Scrap:
+  - Scrap KPI dashboard removed entirely (frontend + backend + ETL).
+  - No Scrap API or database remains.
+  - “scrap” KPI still listed in KPI_CONFIG, but no data is parsed or shown.
+- Absenteeism:
+  - ETL builds an “Absenteeism KPI” sheet, but backend parser does not read it.
+  - Frontend uses row.absenteeism (not populated), so cards/charts are empty.
+
+Relevant Config Files
+- frontend/.env: VITE_BACKEND_PORT (default 4000). VITE_SCRAP_API_BASE_URL still exists but is unused now.
+- backend/.env: PORT, FRONTEND_URL, POLL_INTERVAL_SECONDS, ACTION_PLANS_FILE, MASTER_DATASET_FILE, Google Drive credentials.
+
+Key Files to Review
+- frontend/src/App.jsx (main UI wiring)
+- frontend/src/utils/formatters.js (KPI definitions)
+- frontend/src/utils/dataUtils.js (dept group rules & transforms)
+- frontend/src/hooks/useKpiData.js (API + socket refresh)
+- backend/src/server.js (API + socket)
+- backend/src/driveService.js (polling + refresh)
+- backend/src/xlsxParser.js (Excel → KPI data)
+- etl_master_dataset.py (Excel ETL)

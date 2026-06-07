@@ -1,0 +1,10 @@
+{
+  "masterDatasetFile": "./master_dataset.xlsx",
+  "earnedHoursFilename": "Earned-Hours -Efficiency-BT.xlsx",
+  "datasetFolderCandidates": [
+    "./datasets erp",
+    "./datasets_erp",
+    "G:/My Drive/datasets erp",
+    "G:/My Drive/Datasets ERP"
+  ]
+}

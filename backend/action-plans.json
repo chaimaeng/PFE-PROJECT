@@ -1,0 +1,109 @@
+{
+  "BU1/Wax": [
+    {
+      "id": "bzk38m2p",
+      "issue": "Dimensional instability in large airfoil patterns leading to wall thickness rejects.",
+      "action": "Audit pattern chiller temperatures and standardize dwell times across shifts.",
+      "responsible": "Quality Assurance",
+      "deadline": "2026-05-01",
+      "status": "in-progress",
+      "createdAt": "2026-04-11T13:55:00.000Z"
+    },
+    {
+      "id": "cxq11l9r",
+      "issue": "Pattern distortion during removal from the die.",
+      "action": "Re-calibrate ejection pressure and apply automated mold release spray.",
+      "responsible": "Maintenance Team",
+      "deadline": "2026-05-05",
+      "status": "open",
+      "createdAt": "2026-04-11T13:55:00.000Z"
+    }
+  ],
+  "BU1/Shell": [
+    {
+      "id": "dxp55k2w",
+      "issue": "Shell cracking leading to metal run-out and surface defects.",
+      "action": "Adjust and stabilize humidity levels in refractory drying room to 55% (+/- 5%).",
+      "responsible": "Facilities Management",
+      "deadline": "2026-04-30",
+      "status": "in-progress",
+      "createdAt": "2026-04-11T13:55:00.000Z"
+    },
+    {
+      "id": "exp88n4t",
+      "issue": "Incomplete prime coat coverage in deep internal cavities.",
+      "action": "Update slurry dipping SOP to include mandatory secondary swirl rotation.",
+      "responsible": "Production Supervisor",
+      "deadline": "2026-05-15",
+      "status": "open",
+      "createdAt": "2026-04-11T13:55:00.000Z"
+    },
+    {
+      "id": "fxm22p7v",
+      "issue": "Slurry viscosity variations affecting shell thickness.",
+      "action": "Implement twice-daily viscosity testing with automated logging.",
+      "responsible": "Lab Technician",
+      "deadline": "2026-05-05",
+      "status": "done",
+      "createdAt": "2026-04-11T13:55:00.000Z"
+    }
+  ],
+  "BU1/Foundry": [
+    {
+      "id": "gxn44q3u",
+      "issue": "Gas porosity identified during FPI inspection.",
+      "action": "Conduct argon purging system audit on all induction furnaces.",
+      "responsible": "Foundry Team Lead",
+      "deadline": "2026-05-05",
+      "status": "open",
+      "createdAt": "2026-04-11T13:55:00.000Z"
+    },
+    {
+      "id": "hxp99r8y",
+      "issue": "Thermal stress cracking in high-nickel alloy components.",
+      "action": "Revise mold pre-heat duration and minimize transfer speed from oven to furnace.",
+      "responsible": "Metallurgy Specialist",
+      "deadline": "2026-05-20",
+      "status": "open",
+      "createdAt": "2026-04-11T13:55:00.000Z"
+    },
+    {
+      "id": "ixp66s9z",
+      "issue": "Slag inclusions on the cope surface of heavy castings.",
+      "action": "Introduce tea-pot ladles for cleaner pouring stream.",
+      "responsible": "Foundry Manager",
+      "deadline": "2026-06-01",
+      "status": "in-progress",
+      "createdAt": "2026-04-11T13:55:00.000Z"
+    }
+  ],
+  "BU1/Post Foundry": [
+    {
+      "id": "jxp77t1a",
+      "issue": "Mechanical damage/scratches during gate removal process.",
+      "action": "Install precision circular abrasive saw for thin-wall component isolation.",
+      "responsible": "Capital Projects",
+      "deadline": "2026-06-15",
+      "status": "in-progress",
+      "createdAt": "2026-04-11T13:55:00.000Z"
+    },
+    {
+      "id": "kxp33u2s",
+      "issue": "Over-grinding of critical datum surfaces during finishing.",
+      "action": "Design and build custom grinding fixtures for turbine blade geometries.",
+      "responsible": "Tooling Department",
+      "deadline": "2026-05-30",
+      "status": "open",
+      "createdAt": "2026-04-11T13:55:00.000Z"
+    },
+    {
+      "id": "lxp11v4w",
+      "issue": "Abrasive dust accumulation in the inspection area.",
+      "action": "Replace high-efficiency particulate air (HEPA) filters in extraction units.",
+      "responsible": "EHS Officer",
+      "deadline": "2026-04-25",
+      "status": "done",
+      "createdAt": "2026-04-11T13:55:00.000Z"
+    }
+  ]
+}

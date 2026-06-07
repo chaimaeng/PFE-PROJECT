@@ -2,6 +2,8 @@ import React from 'react';
 import pursuitLogo from '../assets/pursuit.png';
 import { KPI_CONFIG, KPI_KEYS } from '../utils/formatters';
 import { DEPT_GROUPS, DEPT_COLORS } from '../utils/dataUtils';
+import { KPI_ICONS, SECTION_ICONS } from '../utils/icons';
+import { LayoutDashboard } from 'lucide-react';
 
 export default function Sidebar({ 
   selectedBU, setSelectedBU, 
@@ -30,7 +32,10 @@ export default function Sidebar({
       </div>
 
       <div className="sidebar-section">
-        <p className="sidebar-section-label">Business Unit</p>
+        <p className="sidebar-section-label">
+          {React.createElement(SECTION_ICONS.businessUnit)}
+          Business Unit
+        </p>
         <div className="bu-toggle">
           {['BU1', 'BU2', 'Total'].map((bu) => (
             <button
@@ -46,10 +51,22 @@ export default function Sidebar({
       </div>
 
       <div className="sidebar-section">
-        <p className="sidebar-section-label">KPI Analysis</p>
+        <p className="sidebar-section-label">
+          {React.createElement(SECTION_ICONS.kpi)}
+          KPI Analysis
+        </p>
         <nav className="dept-nav">
+          <button
+            id="kpi-btn-overview"
+            className={`dept-btn ${selectedKpi === 'overview' ? 'dept-btn--active' : ''}`}
+            onClick={() => setSelectedKpi('overview')}
+          >
+            <LayoutDashboard />
+            Overview
+          </button>
           {KPI_KEYS.map((key) => {
             const cfg = KPI_CONFIG[key];
+            const Icon = KPI_ICONS[key];
             return (
               <button
                 key={key}
@@ -57,7 +74,11 @@ export default function Sidebar({
                 className={`dept-btn ${selectedKpi === key ? 'dept-btn--active' : ''}`}
                 onClick={() => setSelectedKpi(key)}
               >
-                <div className="kpi-btn-dot" style={{ backgroundColor: cfg.color }} />
+                {Icon ? (
+                  <Icon style={{ color: cfg.color }} />
+                ) : (
+                  <div className="kpi-btn-dot" style={{ backgroundColor: cfg.color }} />
+                )}
                 {cfg.label}
               </button>
             );
@@ -66,7 +87,10 @@ export default function Sidebar({
       </div>
 
       <div className="sidebar-section">
-        <p className="sidebar-section-label">Department</p>
+        <p className="sidebar-section-label">
+          {React.createElement(SECTION_ICONS.department)}
+          Department
+        </p>
         <div className="dept-group-list">
           {['Casting 1', 'Casting 2', 'Machining'].map((group) => (
             <button
@@ -87,7 +111,10 @@ export default function Sidebar({
 
       {selectedKpi !== 'bt' && (selectedDeptGroup === 'Casting 1' || selectedDeptGroup === 'Casting 2' || selectedDeptGroup === 'Machining') && (
         <div className="sidebar-section">
-          <p className="sidebar-section-label">Select Work Centers</p>
+          <p className="sidebar-section-label">
+            {React.createElement(SECTION_ICONS.workCenter)}
+            Select Work Centers
+          </p>
           <div className="dept-group-list">
             {workCenters.map((wc) => (
               <button
@@ -105,8 +132,21 @@ export default function Sidebar({
       )}
 
       <div className="sidebar-footer">
-        <p className="sidebar-footer-label">Last refreshed</p>
-        <p className="sidebar-footer-time">{lastUpdated ?? '—'}</p>
+        <div className="sidebar-status-card">
+          <div className="orb-cluster" aria-hidden="true">
+            <span className="orb orb-1"></span>
+            <span className="orb orb-2"></span>
+            <span className="orb orb-3"></span>
+          </div>
+          <div className="status-card-body">
+            <div className="status-card-row">
+              <span className={`status-pulse ${isLive ? 'status-pulse--on' : ''}`}></span>
+              <span className="status-card-title">{isLive ? 'System Online' : 'Offline'}</span>
+            </div>
+            <p className="status-card-label">Last refreshed</p>
+            <p className="status-card-time">{lastUpdated ?? '—'}</p>
+          </div>
+        </div>
       </div>
     </aside>
   );

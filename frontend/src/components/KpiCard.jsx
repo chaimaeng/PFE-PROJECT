@@ -1,9 +1,12 @@
 import React, { useMemo } from 'react';
 import { formatValue, KPI_CONFIG } from '../utils/formatters';
 import { transformToSingleDeptData } from '../utils/dataUtils';
+import { KPI_ICONS, CARD_PALETTE } from '../utils/icons';
+import { TrendingUp, TrendingDown } from 'lucide-react';
 
-export default function KpiCard({ dept, kpiKey, allData, view, laborTargets }) {
+export default function KpiCard({ dept, kpiKey, allData, view, laborTargets, index = 0 }) {
   const cfg = KPI_CONFIG[kpiKey];
+  const cardAccent = CARD_PALETTE[index % CARD_PALETTE.length];
 
   // 1. Process data using the same logic as histograms
   const processedData = useMemo(() => {
@@ -44,6 +47,12 @@ export default function KpiCard({ dept, kpiKey, allData, view, laborTargets }) {
     target = targets[kpiKey] || null;
   }
 
+  // Normalize: an unset target may be undefined/NaN — treat it as "no target"
+  // so the variance badge isn't shown as "NaN".
+  if (target === undefined || Number.isNaN(Number(target))) {
+    target = null;
+  }
+
   // 4. Calculate Variance: Actual - Target
   // Per requirement: Positive -> Green, Negative -> Red
   let variance = 0;
@@ -57,10 +66,35 @@ export default function KpiCard({ dept, kpiKey, allData, view, laborTargets }) {
   const isPercent = ['delivery', 'scrap'].includes(kpiKey);
   const displayVariance = isPercent ? (variance / 10).toFixed(1) : (variance / 1).toFixed(1);
 
+  const Icon = KPI_ICONS[kpiKey];
+
+  // Mini trend sparkline built from the real processed series (no fake data).
+  const sparkValues = processedData.map((d) => d.value).slice(-14);
+  const sparkId = `spark-${kpiKey}-${index}`;
+  const spark = (() => {
+    const n = sparkValues.length;
+    if (n < 2) return null;
+    const W = 100, H = 32, P = 4;
+    const min = Math.min(...sparkValues);
+    const max = Math.max(...sparkValues);
+    const range = (max - min) || 1;
+    const x = (i) => (i / (n - 1)) * W;
+    const y = (v) => (H - P) - ((v - min) / range) * (H - 2 * P);
+    const line = sparkValues
+      .map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(2)} ${y(v).toFixed(2)}`)
+      .join(' ');
+    const area = `${line} L ${W.toFixed(2)} ${H} L 0 ${H} Z`;
+    return { line, area, lastX: x(n - 1), lastY: y(sparkValues[n - 1]) };
+  })();
+
   return (
-    <div className={`kpi-card kpi-card--dept ${statusClass}`} style={{ '--kpi-color': cfg.color }}>
+    <div className={`kpi-card kpi-card--dept ${statusClass}`} style={{ '--kpi-color': cfg.color, '--card-accent': cardAccent }}>
       <div className="kpi-card-top">
-        <div className="kpi-card-dot" style={{ background: cfg.color }} />
+        {Icon ? (
+          <span className="kpi-icon-chip"><Icon /></span>
+        ) : (
+          <div className="kpi-card-dot" style={{ background: cfg.color }} />
+        )}
         <span className="kpi-card-label">{dept}</span>
       </div>
       
@@ -68,10 +102,35 @@ export default function KpiCard({ dept, kpiKey, allData, view, laborTargets }) {
         <div className="kpi-card-value">{formatValue(kpiKey, value)}</div>
         {target !== null && (
           <div className="kpi-card-variance" title={`Variance vs Target: ${displayVariance}`}>
-            {variance >= 0 ? '▲' : '▼'} {Math.abs(parseFloat(displayVariance))}{cfg.unit === '%' ? '%' : 'h'}
+            {variance >= 0
+              ? <TrendingUp size={12} strokeWidth={2.6} />
+              : <TrendingDown size={12} strokeWidth={2.6} />}
+            {Math.abs(parseFloat(displayVariance))}{cfg.unit === '%' ? '%' : 'h'}
           </div>
         )}
       </div>
+
+      {spark && (
+        <svg className="kpi-sparkline" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id={sparkId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={cardAccent} stopOpacity="0.30" />
+              <stop offset="100%" stopColor={cardAccent} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d={spark.area} fill={`url(#${sparkId})`} />
+          <path
+            d={spark.line}
+            fill="none"
+            stroke={cardAccent}
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+          <circle cx={spark.lastX} cy={spark.lastY} r="2.4" fill={cardAccent} stroke="#fff" strokeWidth="1" />
+        </svg>
+      )}
 
       <div className="kpi-card-footer">
         <div className="kpi-card-target">

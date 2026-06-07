@@ -1,18 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import {
-  ComposedChart, BarChart, Bar, LineChart, Line,
+  ComposedChart, BarChart, Bar, LineChart, Line, Area,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   Legend, ReferenceLine,
 } from 'recharts';
+import { BarChart3, LineChart as LineChartIcon } from 'lucide-react';
 import { KPI_CONFIG, formatValue } from '../utils/formatters';
 import { DEPARTMENTS } from '../utils/dataUtils';
 
 const TARGET_GREEN = '#10b981';
 const TARGET_GREEN_SOFT = 'rgba(16, 185, 129, 0.1)';
+const GRID_STROKE = 'rgba(26, 22, 53, 0.06)';
+const CURSOR_FILL = 'rgba(99, 102, 241, 0.07)';
 
 const CHART_TYPES = [
-  { id: 'bar', icon: '📊', label: 'Bars' },
-  { id: 'line', icon: '📈', label: 'Line' },
+  { id: 'bar', Icon: BarChart3, label: 'Bars' },
+  { id: 'line', Icon: LineChartIcon, label: 'Line' },
 ];
 
 /* ── Custom Tooltip ─────────────────────────────────────────────────────── */
@@ -99,7 +102,28 @@ export default function KpiChart({ kpiKey, data, view, isMultiSeries, titleOverr
 
   if (!cfg) return null;
 
-  const displayBarColor = '#174978'; // Unified enterprise blue for all histograms
+  // Per-KPI colors drive vivid, meaningful charts.
+  const displayBarColor = cfg.color;
+  const [gradFrom, gradTo] = (cfg.gradient && cfg.gradient.length === 2)
+    ? cfg.gradient
+    : [cfg.color, cfg.color];
+  const safeKey = String(kpiKey).replace(/[^a-zA-Z0-9_-]/g, '');
+  const barGradId = `barGrad-${safeKey}`;
+  const areaGradId = `areaGrad-${safeKey}`;
+  const BAR_FILL = `url(#${barGradId})`;
+
+  const chartDefs = (
+    <defs>
+      <linearGradient id={barGradId} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor={gradFrom} />
+        <stop offset="100%" stopColor={gradTo} />
+      </linearGradient>
+      <linearGradient id={areaGradId} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor={gradFrom} stopOpacity={0.38} />
+        <stop offset="95%" stopColor={gradTo} stopOpacity={0.02} />
+      </linearGradient>
+    </defs>
+  );
 
   // Build merged data with target overlay for laborHours
   const hasTarget = kpiKey === 'laborHours' && laborTarget && Object.keys(laborTarget).length > 0;
@@ -111,7 +135,7 @@ export default function KpiChart({ kpiKey, data, view, isMultiSeries, titleOverr
   const yTickFormatter  = kpiKey === 'delivery' ? (v) => `${v / 10}%` : undefined;
   const chartXKey       = 'time';
 
-  const commonGrid  = <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.03)" vertical={false} />;
+  const commonGrid  = <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />;
   const commonXAxis = (
     <XAxis 
       dataKey={chartXKey} 
@@ -139,7 +163,7 @@ export default function KpiChart({ kpiKey, data, view, isMultiSeries, titleOverr
   const commonTooltip = (
     <Tooltip
       content={<CustomTooltip kpiKey={kpiKey} overrideColor={displayBarColor} />}
-      cursor={{ fill: 'rgba(255,255,255,0.04)' }}
+      cursor={{ fill: CURSOR_FILL }}
     />
   );
 
@@ -185,8 +209,9 @@ export default function KpiChart({ kpiKey, data, view, isMultiSeries, titleOverr
     if (isMultiSeries) {
       return (
         <BarChart data={data} margin={{ top: 10, right: 30, left: -10, bottom: 45 }} barGap={2}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
-          <XAxis 
+          {chartDefs}
+          <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
+          <XAxis
             dataKey={chartXKey} 
             tick={{ fill: 'var(--text-muted)', fontSize: 12 }} 
             axisLine={false} 
@@ -206,11 +231,11 @@ export default function KpiChart({ kpiKey, data, view, isMultiSeries, titleOverr
             tickLine={false}
             width={yTickFormatter ? 46 : 40}
           />
-          <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} contentStyle={{ backgroundColor: 'var(--bg-elevated)', border: 'none', borderRadius: '8px' }} />
+          <Tooltip cursor={{ fill: CURSOR_FILL }} contentStyle={{ backgroundColor: '#fff', border: '1px solid var(--border)', borderRadius: '12px', boxShadow: 'var(--shadow-lg)' }} />
           <Legend iconType="circle" wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
           {deliveryRef}
           {DEPARTMENTS.map(dept => (
-            <Bar key={dept} dataKey={dept} fill={displayBarColor} radius={[2, 2, 0, 0]} name={dept} animationDuration={700} />
+            <Bar key={dept} dataKey={dept} fill={BAR_FILL} radius={[3, 3, 0, 0]} name={dept} animationDuration={700} />
           ))}
         </BarChart>
       );
@@ -222,6 +247,7 @@ export default function KpiChart({ kpiKey, data, view, isMultiSeries, titleOverr
       case 'line':
         return (
           <ComposedChart data={mergedData} margin={{ top: 10, right: 30, left: -10, bottom: 45 }}>
+            {chartDefs}
             {commonGrid}
             {commonXAxis}
             <YAxis
@@ -234,14 +260,15 @@ export default function KpiChart({ kpiKey, data, view, isMultiSeries, titleOverr
             />
             {commonTooltip}
             {deliveryRef}
-            {/* Actual values line */}
-            <Line
+            {/* Gradient area under the curve */}
+            <Area
               type="monotone"
               dataKey="value"
               stroke={displayBarColor}
               strokeWidth={3}
-              dot={{ r: 4, fill: displayBarColor, strokeWidth: 0 }}
-              activeDot={{ r: 6, strokeWidth: 0 }}
+              fill={`url(#${areaGradId})`}
+              dot={{ r: 3, fill: displayBarColor, strokeWidth: 0 }}
+              activeDot={{ r: 6, fill: displayBarColor, stroke: '#fff', strokeWidth: 2 }}
               animationDuration={800}
             />
             {/* Target overlay line */}
@@ -252,16 +279,17 @@ export default function KpiChart({ kpiKey, data, view, isMultiSeries, titleOverr
       /* ── Bar chart view (default) ── */
       default: {
         return (
-          <ComposedChart data={mergedData} margin={{ top: 10, right: 30, left: -10, bottom: 45 }} barSize={18}>
+          <ComposedChart data={mergedData} margin={{ top: 10, right: 30, left: -10, bottom: 45 }} barSize={22}>
+            {chartDefs}
             {commonGrid}
             {commonXAxis}
             {commonYAxis}
             {commonTooltip}
             {deliveryRef}
-            <Bar 
-              dataKey="value" 
-              fill={displayBarColor} 
-              radius={[6, 6, 0, 0]} 
+            <Bar
+              dataKey="value"
+              fill={BAR_FILL}
+              radius={[8, 8, 0, 0]}
               animationDuration={700} 
               onClick={(p) => onBarClick && onBarClick(p.time)}
               style={{ cursor: 'pointer' }}
@@ -285,16 +313,19 @@ export default function KpiChart({ kpiKey, data, view, isMultiSeries, titleOverr
         <p className="chart-card-title">{titleOverride || cfg.label}</p>
         {!isMultiSeries && (
           <div className="chart-type-switcher">
-            {CHART_TYPES.map(type => (
-              <button
-                key={type.id}
-                className={`chart-type-btn ${chartType === type.id ? 'chart-type-btn--active' : ''}`}
-                title={type.label}
-                onClick={() => setChartType(type.id)}
-              >
-                {type.icon}
-              </button>
-            ))}
+            {CHART_TYPES.map(type => {
+              const TypeIcon = type.Icon;
+              return (
+                <button
+                  key={type.id}
+                  className={`chart-type-btn ${chartType === type.id ? 'chart-type-btn--active' : ''}`}
+                  title={type.label}
+                  onClick={() => setChartType(type.id)}
+                >
+                  <TypeIcon />
+                </button>
+              );
+            })}
           </div>
         )}
         <span className="chart-card-unit">{cfg.unit}</span>

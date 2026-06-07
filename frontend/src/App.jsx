@@ -5,6 +5,8 @@ import { transformToSingleDeptData, DEPARTMENTS, getVisibleDepts, DEPT_GROUPS, g
 import Sidebar from './components/Sidebar';
 import KpiCard from './components/KpiCard';
 import KpiChart from './components/KpiChart';
+import KpiDonut from './components/KpiDonut';
+import OverviewPage from './components/OverviewPage';
 import ActionPlanTable from './components/ActionPlanTable';
 import ViewToggle from './components/ViewToggle';
 import ThemeToggle from './components/ThemeToggle';
@@ -14,6 +16,9 @@ import FullscreenToggle from './components/FullscreenToggle';
 import RefreshButton from './components/RefreshButton';
 import { DashboardSkeleton } from './components/LoadingSkeletons';
 import { getApiBaseUrl } from './utils/api';
+import { KPI_ICONS } from './utils/icons';
+import DatePopover from './components/DatePopover';
+import { Plus, AlertTriangle, Clock, PlaneTakeoff } from 'lucide-react';
 
 function DashboardContent({ 
   bu, kpiKey, view, actionPlanTable, laborTargets, selectedDeptGroup, 
@@ -27,7 +32,7 @@ function DashboardContent({
   if (isLoading) return <DashboardSkeleton />;
   if (isError) return (
     <div className="error-state">
-      <span className="error-icon">⚠</span>
+      <span className="error-icon"><AlertTriangle size={36} strokeWidth={1.8} /></span>
       <p>Unable to load data. Is the backend running?</p>
       <p className="error-hint">Start it with: <code>npm run dev</code> inside <code>/backend</code></p>
     </div>
@@ -37,32 +42,43 @@ function DashboardContent({
 
   return (
     <>
+      <div className="section-head">
+        Department Overview
+        <span className="section-head-count">{visibleDepts.length}</span>
+      </div>
       <div className="kpi-cards-grid">
-        {visibleDepts.map((dept) => (
+        {visibleDepts.map((dept, i) => (
           <KpiCard
             key={dept}
             dept={dept}
+            index={i}
             kpiKey={kpiKey}
             allData={rawBuData}
             view={view}
             laborTargets={laborTargets[bu]?.[dept]}
           />
         ))}
+        {!['scrap', 'absenteeism'].includes(kpiKey) && (
+          <KpiDonut depts={visibleDepts} allData={rawBuData} kpiKey={kpiKey} view={view} />
+        )}
       </div>
 
       {!['scrap', 'absenteeism'].includes(kpiKey) && (
-        <div className="charts-grid charts-grid--main">
-          {visibleDepts.map((dept) => (
-            <KpiChart
-              key={dept}
-              kpiKey={kpiKey}
-              data={transformToSingleDeptData(rawBuData, dept, kpiKey, view)}
-              view={view}
-              titleOverride={dept}
-              laborTarget={kpiKey === 'laborHours' ? laborTargets[bu]?.[dept] : undefined}
-            />
-          ))}
-        </div>
+        <>
+          <div className="section-head">Performance Trends</div>
+          <div className="charts-grid charts-grid--main">
+            {visibleDepts.map((dept) => (
+              <KpiChart
+                key={dept}
+                kpiKey={kpiKey}
+                data={transformToSingleDeptData(rawBuData, dept, kpiKey, view)}
+                view={view}
+                titleOverride={dept}
+                laborTarget={kpiKey === 'laborHours' ? laborTargets[bu]?.[dept] : undefined}
+              />
+            ))}
+          </div>
+        </>
       )}
 
       {/* Drill Down Section - Only for Dept Groups Casting 1, 2, Machining */}
@@ -189,7 +205,7 @@ function DashboardContent({
 
 export default function App() {
   const [selectedBU, setSelectedBU] = useState('BU1');
-  const [selectedKpi, setSelectedKpi] = useState('laborHours');
+  const [selectedKpi, setSelectedKpi] = useState('overview');
   const [selectedDeptForAction, setSelectedDeptForAction] = useState('Wax');
   const [selectedDeptGroup, setSelectedDeptGroup] = useState('Casting 1');
   const [selectedWorkCenter, setSelectedWorkCenter] = useState('All');
@@ -337,6 +353,13 @@ export default function App() {
     return selectedDeptForAction;
   })();
 
+  // Live clock for the top bar
+  const [now, setNow] = useState(() => new Date());
+  React.useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
   // Detect if socket is connected via backend health
   const [isLive, setIsLive] = useState(false);
   const apiBase = getApiBaseUrl();
@@ -354,6 +377,30 @@ export default function App() {
 
   return (
     <div className="app-layout">
+        <div className="aero-layer" aria-hidden="true">
+          {/* dashed flight path + airport radar */}
+          <svg className="aero-path" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" fill="none">
+            <path className="aero-arc" d="M -40 720 C 360 660 700 470 1010 330 S 1360 170 1520 110" />
+            <g className="aero-radar">
+              <circle cx="430" cy="600" r="36" />
+              <circle cx="430" cy="600" r="70" />
+              <circle cx="430" cy="600" r="104" />
+              <line x1="326" y1="600" x2="534" y2="600" />
+              <line x1="430" y1="496" x2="430" y2="704" />
+            </g>
+          </svg>
+
+          {/* second jet, riding the flight path */}
+          <PlaneTakeoff strokeWidth={1.6} className="aero-plane-mini" />
+
+          {/* hero jet + contrails */}
+          <div className="aero-hero">
+            <span className="aero-trail aero-trail-1" />
+            <span className="aero-trail aero-trail-2" />
+            <span className="aero-trail aero-trail-3" />
+            <PlaneTakeoff strokeWidth={1.1} className="aero-plane" />
+          </div>
+        </div>
         <Sidebar
           selectedBU={selectedBU}
           setSelectedBU={handleBuChange}
@@ -368,9 +415,35 @@ export default function App() {
         />
 
       <main className="main-content">
+        <header className="app-header">
+          <div className="app-header-info">
+            <h2 className="app-header-title">
+              <span className="app-header-mark"><PlaneTakeoff /></span>
+              Production Intelligence Hub
+            </h2>
+            <DatePopover today={now} />
+          </div>
+          <div className="app-header-clock">
+            <Clock />
+            <span>{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+          </div>
+        </header>
+
+        {selectedKpi === 'overview' ? (
+          <OverviewPage bu={selectedBU} onSelectKpi={handleKpiChange} />
+        ) : (
+        <>
         <header className="page-header">
           <div className="page-header-left">
             <h1 className="page-title">
+              {KPI_ICONS[selectedKpi] && (
+                <span
+                  className="page-title-icon"
+                  style={{ '--kpi-color': KPI_CONFIG[selectedKpi]?.color }}
+                >
+                  {React.createElement(KPI_ICONS[selectedKpi], { size: 22, strokeWidth: 2.2 })}
+                </span>
+              )}
               {KPI_CONFIG[selectedKpi]?.label}
               <span className="page-title-bu">{selectedBU}</span>
             </h1>
@@ -386,7 +459,7 @@ export default function App() {
                 onClick={() => triggerWithLogin(() => setTargetModalOpen(true))}
                 title="Set a weekly Earned Hours target per department"
               >
-                <span className="btn-add-icon">＋</span>
+                <Plus size={16} strokeWidth={2.5} />
                 Add Target
               </button>
             )}
@@ -418,6 +491,8 @@ export default function App() {
             />
           }
         />
+        </>
+        )}
       </main>
 
       <AddTargetModal

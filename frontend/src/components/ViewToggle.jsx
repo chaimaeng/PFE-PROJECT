@@ -1,34 +1,36 @@
 import React from 'react';
+import { CalendarClock, CalendarRange, CalendarDays } from 'lucide-react';
+
+const OPTIONS = [
+  { id: 'daily', label: 'Daily', Icon: CalendarClock },
+  { id: 'weekly', label: 'Weekly', Icon: CalendarRange },
+  { id: 'monthly', label: 'Monthly', Icon: CalendarDays },
+];
 
 export default function ViewToggle({ view, setView, kpiKey }) {
   const isMonthlyDisabled = kpiKey === 'delivery';
+  const options = OPTIONS.filter((o) => !(o.id === 'monthly' && isMonthlyDisabled));
+  const activeIndex = Math.max(0, options.findIndex((o) => o.id === view));
 
   return (
-    <div className="view-toggle" role="group" aria-label="Time view">
-      <button
-        id="toggle-daily"
-        className={`view-toggle-btn ${view === 'daily' ? 'view-toggle-btn--active' : ''}`}
-        onClick={() => setView('daily')}
-      >
-        Daily
-      </button>
-      <button
-        id="toggle-weekly"
-        className={`view-toggle-btn ${view === 'weekly' ? 'view-toggle-btn--active' : ''}`}
-        onClick={() => setView('weekly')}
-      >
-        Weekly
-      </button>
-      {!isMonthlyDisabled && (
+    <div
+      className="seg-toggle"
+      role="group"
+      aria-label="Time view"
+      style={{ '--seg-count': options.length, '--seg-index': activeIndex }}
+    >
+      <span className="seg-indicator" aria-hidden="true" />
+      {options.map(({ id, label, Icon }) => (
         <button
-          id="toggle-monthly"
-          className={`view-toggle-btn ${view === 'monthly' ? 'view-toggle-btn--active' : ''}`}
-          onClick={() => setView('monthly')}
+          key={id}
+          id={`toggle-${id}`}
+          className={`seg-btn ${view === id ? 'seg-btn--active' : ''}`}
+          onClick={() => setView(id)}
         >
-          Monthly
+          <Icon />
+          <span className="seg-btn-label">{label}</span>
         </button>
-      )}
+      ))}
     </div>
   );
 }
-
